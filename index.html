@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Галогены — интерактивная игра</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    color: #eee;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    background: rgba(255,255,255,0.05);
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+    backdrop-filter: blur(10px);
+  }
+  h1 {
+    text-align: center;
+    font-size: 2.2em;
+    margin-bottom: 10px;
+    background: linear-gradient(90deg, #f4d03f, #58d68d, #e74c3c, #8e44ad);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .subtitle { text-align: center; color: #aaa; margin-bottom: 30px; }
+  .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+  .mode-btn {
+    padding: 20px;
+    font-size: 1.1em;
+    background: rgba(255,255,255,0.08);
+    border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 12px;
+    color: #eee;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-align: left;
+  }
+  .mode-btn:hover {
+    background: rgba(255,255,255,0.15);
+    transform: translateY(-3px);
+    border-color: #58d68d;
+  }
+  .mode-btn .title { font-weight: bold; font-size: 1.2em; margin-bottom: 5px; }
+  .mode-btn .desc { color: #aaa; font-size: 0.9em; }
+  .full-width { grid-column: 1 / -1; }
+
+  .question-block { display: none; }
+  .question-block.active { display: block; }
+
+  .game-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
+  }
+  .menu-btn-game {
+    padding: 10px 18px;
+    font-size: 0.95em;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 8px;
+    color: #eee;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 10;
+  }
+  .menu-btn-game:hover {
+    background: rgba(231,76,60,0.25);
+    border-color: #e74c3c;
+    color: #fff;
+    transform: translateY(-1px);
+  }
+
+  .progress {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 1.1em;
+    flex: 1;
+    gap: 10px;
+  }
+  .progress-bar {
+    flex: 1;
+    height: 10px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #58d68d, #f4d03f);
+    transition: width 0.4s;
+  }
+  .timer {
+    font-size: 1.5em;
+    font-weight: bold;
+    color: #f4d03f;
+    text-align: center;
+    margin-bottom: 15px;
+  }
+  .timer.danger { color: #e74c3c; animation: pulse 0.5s infinite; }
+  @keyframes pulse { 50% { opacity: 0.5; } }
+
+  .lives {
+    font-size: 1.5em;
+    text-align: center;
+    margin-bottom: 15px;
+    letter-spacing: 5px;
+  }
+  .question-text {
+    font-size: 1.3em;
+    line-height: 1.5;
+    margin-bottom: 25px;
+    padding: 20px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 12px;
+    border-left: 4px solid #58d68d;
+  }
+  .options { display: grid; gap: 12px; }
+  .option {
+    padding: 18px 22px;
+    background: rgba(255,255,255,0.08);
+    border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 1.1em;
+    text-align: left;
+    color: #eee;
+  }
+  .option:hover:not(.disabled) {
+    background: rgba(88,214,141,0.15);
+    border-color: #58d68d;
+    transform: translateX(5px);
+  }
+  .option.correct {
+    background: rgba(88,214,141,0.3);
+    border-color: #58d68d;
+  }
+  .option.wrong {
+    background: rgba(231,76,60,0.3);
+    border-color: #e74c3c;
+  }
+  .option.disabled { cursor: not-allowed; }
+
+  .explanation {
+    margin-top: 20px;
+    padding: 15px;
+    background: rgba(244,208,63,0.1);
+    border-left: 4px solid #f4d03f;
+    border-radius: 8px;
+    font-size: 1em;
+    line-height: 1.5;
+    display: none;
+  }
+  .explanation.show { display: block; }
+
+  .next-btn, .restart-btn, .back-btn {
+    margin-top: 20px;
+    padding: 14px 30px;
+    font-size: 1.1em;
+    background: linear-gradient(90deg, #58d68d, #27ae60);
+    border: none;
+    border-radius: 10px;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+    transition: all 0.2s;
+  }
+  .next-btn:hover, .restart-btn:hover, .back-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(88,214,141,0.4);
+  }
+  .back-btn {
+    background: linear-gradient(90deg, #95a5a6, #7f8c8d);
+  }
+
+  .result {
+    text-align: center;
+    padding: 30px;
+  }
+  .result h2 { font-size: 2em; margin-bottom: 20px; }
+  .score {
+    font-size: 3em;
+    font-weight: bold;
+    margin: 20px 0;
+    background: linear-gradient(90deg, #58d68d, #f4d03f);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .grade {
+    font-size: 1.3em;
+    margin-bottom: 20px;
+    padding: 15px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px;
+  }
+  .mistakes-list {
+    text-align: left;
+    margin-top: 20px;
+    padding: 15px;
+    background: rgba(231,76,60,0.1);
+    border-radius: 10px;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+  .mistake-item {
+    padding: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  .mistake-item:last-child { border-bottom: none; }
+
+  sub, sup { font-size: 0.75em; }
+
+  /* === КАСТОМНОЕ МОДАЛЬНОЕ ОКНО === */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.75);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(5px);
+  }
+  .modal-overlay.show {
+    display: flex;
+    animation: fadeIn 0.25s;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .modal-box {
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 16px;
+    padding: 30px;
+    max-width: 450px;
+    width: 90%;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+  }
+  .modal-box h3 {
+    font-size: 1.5em;
+    margin-bottom: 15px;
+    color: #f4d03f;
+  }
+  .modal-box p {
+    font-size: 1.05em;
+    line-height: 1.5;
+    margin-bottom: 25px;
+    color: #ddd;
+  }
+  .modal-buttons {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .modal-btn {
+    padding: 12px 28px;
+    font-size: 1em;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: all 0.2s;
+    color: white;
+    min-width: 130px;
+  }
+  .modal-btn.confirm {
+    background: linear-gradient(90deg, #e74c3c, #c0392b);
+  }
+  .modal-btn.confirm:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(231,76,60,0.5);
+  }
+  .modal-btn.cancel {
+    background: linear-gradient(90deg, #58d68d, #27ae60);
+  }
+  .modal-btn.cancel:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(88,214,141,0.5);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>⚗️ Галогены ⚗️</h1>
+  <p class="subtitle">Интерактивная игра по химии • 15 вопросов</p>
+
+  <!-- ГЛАВНОЕ МЕНЮ -->
+  <div id="menu" class="question-block active">
+    <div class="menu">
+      <button class="mode-btn" onclick="startGame('quiz')">
+        <div class="title">📝 Классический квиз</div>
+        <div class="desc">Отвечайте на все вопросы, в конце — результат и оценка</div>
+      </button>
+      <button class="mode-btn" onclick="startGame('timed')">
+        <div class="title">⏱️ На время</div>
+        <div class="desc">30 секунд на каждый вопрос. Тренировка скорости для ЦТ</div>
+      </button>
+      <button class="mode-btn" onclick="startGame('lives')">
+        <div class="title">❤️ Без ошибок</div>
+        <div class="desc">3 жизни. Ошибка — теряешь жизнь. Пройди все 15 вопросов!</div>
+      </button>
+      <button class="mode-btn" onclick="startGame('training')">
+        <div class="title">🎓 Тренировка</div>
+        <div class="desc">С пояснениями после каждого ответа. Для самоподготовки</div>
+      </button>
+      <button class="mode-btn full-width" onclick="startGame('team')">
+        <div class="title">👥 Командный режим</div>
+        <div class="desc">Вопросы в случайном порядке. Идеально для работы у проектора в классе</div>
+      </button>
+    </div>
+  </div>
+
+  <!-- ИГРОВОЙ ЭКРАН -->
+  <div id="game" class="question-block">
+    <div class="game-header">
+      <button class="menu-btn-game" onclick="confirmExit()">🏠 В меню</button>
+      <div class="progress">
+        <span id="progressText">Вопрос 1 / 15</span>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <span id="scoreText">0 ✓</span>
+      </div>
+    </div>
+    <div id="timer" class="timer" style="display:none;">⏱️ 30 с</div>
+    <div id="lives" class="lives" style="display:none;">❤️ ❤️ ❤️</div>
+    <div class="question-text" id="questionText"></div>
+    <div class="options" id="options"></div>
+    <div class="explanation" id="explanation"></div>
+    <button class="next-btn" id="nextBtn" onclick="nextQuestion()" style="display:none;">Далее →</button>
+  </div>
+
+  <!-- ЭКРАН РЕЗУЛЬТАТОВ -->
+  <div id="result" class="question-block">
+    <div class="result">
+      <h2 id="resultTitle">Результат</h2>
+      <div class="score" id="finalScore">0 / 15</div>
+      <div class="grade" id="gradeText"></div>
+      <div id="mistakesBlock"></div>
+      <button class="restart-btn" onclick="showMenu()">🔄 В главное меню</button>
+      <button class="restart-btn" onclick="restartGame()">🔁 Сыграть снова</button>
+    </div>
+  </div>
+</div>
+
+<!-- КАСТОМНОЕ МОДАЛЬНОЕ ОКНО ПОДТВЕРЖДЕНИЯ -->
+<div class="modal-overlay" id="exitModal">
+  <div class="modal-box">
+    <h3>⚠️ Выйти в меню?</h3>
+    <p>Прогресс текущей игры будет потерян. Вы уверены, что хотите вернуться в главное меню?</p>
+    <div class="modal-buttons">
+      <button class="modal-btn confirm" onclick="doExit()">Да, выйти</button>
+      <button class="modal-btn cancel" onclick="closeModal()">Нет, остаться</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// === ДАННЫЕ ВОПРОСОВ ===
+const questions = [
+  {
+    q: "Укажите галоген, который при комнатной температуре представляет собой красно-бурую жидкость:",
+    opts: ["фтор","хлор","бром","йод","астат"],
+    correct: 2,
+    expl: "Бром (Br₂) — единственное простое вещество-неметалл, жидкое при н.у. Имеет характерный красно-бурый цвет и резкий запах."
+  },
+  {
+    q: "Температуры плавления и кипения галогенов от F₂ к I₂ повышаются, так как:",
+    opts: [
+      "уменьшается радиус атомов",
+      "усиливается полярность ковалентной связи",
+      "образуются прочные водородные связи",
+      "увеличиваются размеры молекул и растут силы межмолекулярного взаимодействия",
+      "уменьшается молярная масса"
+    ],
+    correct: 3,
+    expl: "С увеличением размера молекулы растёт число электронов → усиливаются дисперсионные силы Ван-дер-Ваальса → повышаются T°пл и T°кип."
+  },
+  {
+    q: "Укажите галоген, который при комнатной температуре является твёрдым веществом тёмно-серого цвета:",
+    opts: ["фтор","хлор","бром","йод","хлороводород"],
+    correct: 3,
+    expl: "Йод (I₂) — тёмно-серые (почти чёрные) кристаллы с металлическим блеском. При нагревании сублимирует, образуя фиолетовый пар."
+  },
+  {
+    q: "Аномально высокая температура кипения HF по сравнению с другими галогеноводородами объясняется:",
+    opts: [
+      "наибольшей молекулярной массой",
+      "образованием водородных связей между молекулами",
+      "наличием ионной кристаллической решётки",
+      "наименьшей полярностью связи H–F",
+      "отсутствием межмолекулярного взаимодействия"
+    ],
+    correct: 1,
+    expl: "Между молекулами HF возникают прочные водородные связи F–H···F, на разрыв которых требуется дополнительная энергия."
+  },
+  {
+    q: "В ряду F₂ — Cl₂ — Br₂ — I₂ химическая активность:",
+    opts: [
+      "возрастает от фтора к йоду",
+      "падает от фтора к йоду",
+      "сначала возрастает, затем падает",
+      "не изменяется",
+      "минимальна у фтора и максимальна у брома"
+    ],
+    correct: 1,
+    expl: "Окислительная активность галогенов падает сверху вниз: F₂ > Cl₂ > Br₂ > I₂. Фтор — сильнейший окислитель среди всех простых веществ."
+  },
+  {
+    q: "Укажите верное утверждение о взаимодействии брома с водным раствором NaCl:",
+    opts: [
+      "бром вытесняет хлор, так как имеет большую молярную массу",
+      "бром вытесняет хлор, так как является жидкостью",
+      "реакция не идёт, так как бром менее химически активен, чем хлор",
+      "образуется бромоводород и металлический натрий",
+      "реакция протекает только при нагревании с выделением водорода"
+    ],
+    correct: 2,
+    expl: "Бром менее активен, чем хлор, поэтому не может вытеснить его из соли. Более активный галоген вытесняет менее активный, а не наоборот."
+  },
+  {
+    q: "Укажите пару галогеноводородных кислот, в которой первая — слабая, а вторая — самая сильная:",
+    opts: ["HCl и HF","HF и HCl","HBr и HI","HF и HI","HI и HF"],
+    correct: 3,
+    expl: "HF — слабая кислота (из-за прочной связи H–F и водородных связей). Сила кислот растёт: HF < HCl < HBr < HI. HI — самая сильная."
+  },
+  {
+    q: "Качественно обнаружить Cl⁻, Br⁻ и I⁻ (по осадкам белого, желтоватого и ярко-жёлтого цвета) можно с помощью раствора:",
+    opts: ["Ca(NO₃)₂","AgNO₃","NaOH","HCl","K₂SO₄"],
+    correct: 1,
+    expl: "Нитрат серебра AgNO₃ — реактив на галогенид-ионы: AgCl↓ (белый), AgBr↓ (желтоватый), AgI↓ (ярко-жёлтый)."
+  },
+  {
+    q: "При электролизе расплава NaCl на аноде образуется:",
+    opts: [
+      "металлический натрий",
+      "газообразный водород",
+      "газообразный хлор",
+      "хлороводород",
+      "гидроксид натрия"
+    ],
+    correct: 2,
+    expl: "На аноде (–) окисляются хлорид-ионы: 2Cl⁻ – 2e⁻ → Cl₂↑. На катоде (+) восстанавливается Na⁺ до металла."
+  },
+  {
+    q: "Укажите пару окислителей, которые чаще всего используют в лаборатории для получения Cl₂ из концентрированной HCl:",
+    opts: [
+      "NaCl и CaF₂",
+      "MnO₂ и KMnO₄",
+      "AgNO₃ и KCl",
+      "Na₂SO₄ и MnCl₂",
+      "KBr и KI"
+    ],
+    correct: 1,
+    expl: "MnO₂ и KMnO₄ — сильные окислители. Примеры: MnO₂ + 4HCl(конц.) → MnCl₂ + Cl₂↑ + 2H₂O; 2KMnO₄ + 16HCl → 2KCl + 2MnCl₂ + 5Cl₂↑ + 8H₂O."
+  },
+  {
+    q: "Укажите галоген, который участвует в построении костного скелета и зубной эмали:",
+    opts: ["фтор","хлор","бром","йод","астат"],
+    correct: 0,
+    expl: "Фтор входит в состав гидроксиапатита костей и фторапатита зубной эмали Ca₅(PO₄)₃F. Избыток вызывает флюороз, недостаток — кариес."
+  },
+  {
+    q: "Недостаток какого элемента приводит к увеличению щитовидной железы и замедлению развития?",
+    opts: ["фтора","хлора","брома","йода","марганца"],
+    correct: 3,
+    expl: "Йод необходим для синтеза гормонов щитовидной железы (тироксина). Его недостаток вызывает эндемический зоб и задержку развития."
+  },
+  {
+    q: "Соединения какого галогена регулируют процессы возбуждения и торможения ЦНС и используются при лечении бессонницы?",
+    opts: ["фтора","хлора","брома","йода","натрия"],
+    correct: 2,
+    expl: "Бромиды (NaBr, KBr) усиливают процессы торможения в ЦНС. Применяются как успокоительные (например, микстура Бехтерева, препарат Адонис-бром)."
+  },
+  {
+    q: "Укажите соединение, которое применяется для создания термостойкого антипригарного покрытия (тефлона):",
+    opts: ["Na₃[AlF₆]","NaF","NaClO","–(CF₂–CF₂)ₙ–","CaF₂"],
+    correct: 3,
+    expl: "Тефлон — полимер тетрафторэтилена –(CF₂–CF₂)ₙ–. Обладает высокой химической стойкостью, термостойкостью и антипригарными свойствами."
+  },
+  {
+    q: "Укажите вещество, которое применяется в фотографии в качестве светочувствительного компонента:",
+    opts: ["NaCl","AgBr","KIO₃","HF","Na₃[AlF₆]"],
+    correct: 1,
+    expl: "Бромид серебра AgBr — светочувствительное вещество фотоэмульсии. Под действием света разлагается: 2AgBr → 2Ag + Br₂, формируя скрытое изображение."
+  }
+];
+
+// === СОСТОЯНИЕ ИГРЫ ===
+let currentMode = '';
+let currentQ = 0;
+let score = 0;
+let lives = 3;
+let timerInterval = null;
+let timeLeft = 30;
+let mistakes = [];
+let gameQuestions = [];
+
+// === ЗАПУСК ИГРЫ ===
+function startGame(mode) {
+  currentMode = mode;
+  currentQ = 0;
+  score = 0;
+  lives = 3;
+  mistakes = [];
+
+  gameQuestions = [...questions];
+  if (mode === 'team') {
+    for (let i = gameQuestions.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [gameQuestions[i], gameQuestions[j]] = [gameQuestions[j], gameQuestions[i]];
+    }
+  }
+
+  showScreen('game');
+  document.getElementById('timer').style.display = (mode === 'timed') ? 'block' : 'none';
+  document.getElementById('lives').style.display = (mode === 'lives') ? 'block' : 'none';
+  updateLives();
+  renderQuestion();
+}
+
+function showScreen(id) {
+  ['menu','game','result'].forEach(s => {
+    document.getElementById(s).classList.toggle('active', s === id);
+  });
+}
+
+function showMenu() {
+  clearInterval(timerInterval);
+  showScreen('menu');
+}
+
+// === МОДАЛЬНОЕ ОКНО ВЫХОДА ===
+function confirmExit() {
+  document.getElementById('exitModal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('exitModal').classList.remove('show');
+}
+
+function doExit() {
+  closeModal();
+  showMenu();
+}
+
+// Закрытие модального окна по клику на затемнённую область
+document.getElementById('exitModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+function restartGame() {
+  startGame(currentMode);
+}
+
+// === ОТРИСОВКА ВОПРОСА ===
+function renderQuestion() {
+  if (currentQ >= gameQuestions.length) {
+    endGame();
+    return;
+  }
+  const q = gameQuestions[currentQ];
+  document.getElementById('progressText').textContent = `Вопрос ${currentQ + 1} / ${gameQuestions.length}`;
+  document.getElementById('progressFill').style.width = ((currentQ) / gameQuestions.length * 100) + '%';
+  document.getElementById('scoreText').textContent = score + ' ✓';
+  document.getElementById('questionText').innerHTML = q.q;
+
+  const optsDiv = document.getElementById('options');
+  optsDiv.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.innerHTML = `<b>${i + 1}.</b> ${opt}`;
+    btn.onclick = () => selectAnswer(i);
+    optsDiv.appendChild(btn);
+  });
+
+  document.getElementById('explanation').classList.remove('show');
+  document.getElementById('nextBtn').style.display = 'none';
+
+  if (currentMode === 'timed') startTimer();
+}
+
+// === ТАЙМЕР ===
+function startTimer() {
+  clearInterval(timerInterval);
+  timeLeft = 30;
+  updateTimer();
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimer();
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      selectAnswer(-1);
+    }
+  }, 1000);
+}
+
+function updateTimer() {
+  const t = document.getElementById('timer');
+  t.textContent = `⏱️ ${timeLeft} с`;
+  t.classList.toggle('danger', timeLeft <= 5);
+}
+
+// === ВЫБОР ОТВЕТА ===
+function selectAnswer(idx) {
+  clearInterval(timerInterval);
+  const q = gameQuestions[currentQ];
+  const buttons = document.querySelectorAll('.option');
+  buttons.forEach(b => { b.classList.add('disabled'); b.onclick = null; });
+
+  const isCorrect = idx === q.correct;
+
+  if (idx >= 0) buttons[idx].classList.add(isCorrect ? 'correct' : 'wrong');
+  buttons[q.correct].classList.add('correct');
+
+  if (isCorrect) {
+    score++;
+  } else {
+    mistakes.push({ num: currentQ + 1, q: q.q, userAnswer: idx >= 0 ? q.opts[idx] : '— время вышло —', correct: q.opts[q.correct] });
+    if (currentMode === 'lives') {
+      lives--;
+      updateLives();
+      if (lives <= 0) {
+        setTimeout(endGame, 1200);
+        return;
+      }
+    }
+  }
+
+  if (currentMode === 'training') {
+    document.getElementById('explanation').innerHTML = '<b>💡 Пояснение:</b> ' + q.expl;
+    document.getElementById('explanation').classList.add('show');
+  }
+
+  document.getElementById('nextBtn').style.display = 'inline-block';
+  document.getElementById('nextBtn').textContent = (currentQ === gameQuestions.length - 1) ? 'Завершить 🏁' : 'Далее →';
+}
+
+function updateLives() {
+  document.getElementById('lives').innerHTML = '❤️ '.repeat(lives) + '🖤 '.repeat(3 - lives);
+}
+
+function nextQuestion() {
+  currentQ++;
+  renderQuestion();
+}
+
+// === ЗАВЕРШЕНИЕ ИГРЫ ===
+function endGame() {
+  clearInterval(timerInterval);
+  showScreen('result');
+  document.getElementById('finalScore').textContent = `${score} / ${gameQuestions.length}`;
+
+  const percent = score / gameQuestions.length * 100;
+  let grade = '', title = '';
+  if (currentMode === 'lives' && lives <= 0) {
+    title = '💔 Игра окончена';
+    grade = 'Жизни закончились. Попробуйте ещё раз!';
+  } else if (percent >= 90) { title = '🏆 Отлично!'; grade = 'Оценка: 10 баллов. Вы прекрасно знаете тему!'; }
+  else if (percent >= 75) { title = '👍 Хорошо'; grade = 'Оценка: 8–9 баллов. Крепкие знания.'; }
+  else if (percent >= 50) { title = '📚 Удовлетворительно'; grade = 'Оценка: 5–7 баллов. Есть над чем поработать.'; }
+  else { title = '📖 Нужно повторить'; grade = 'Оценка: 1–4 балла. Повторите тему по учебнику.'; }
+
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('gradeText').textContent = grade;
+
+  const mb = document.getElementById('mistakesBlock');
+  if (mistakes.length > 0) {
+    let html = '<h3 style="margin-bottom:10px;">❌ Ошибки (повторите эти вопросы):</h3><div class="mistakes-list">';
+    mistakes.forEach(m => {
+      html += `<div class="mistake-item"><b>Вопрос ${m.num}.</b> ${m.q}<br>
+        <span style="color:#e74c3c;">Ваш ответ:</span> ${m.userAnswer}<br>
+        <span style="color:#58d68d;">Правильный:</span> ${m.correct}</div>`;
+    });
+    html += '</div>';
+    mb.innerHTML = html;
+  } else {
+    mb.innerHTML = '<p style="margin-top:20px;color:#58d68d;font-size:1.2em;">✨ Без единой ошибки! Браво!</p>';
+  }
+}
+</script>
+</body>
+</html>
